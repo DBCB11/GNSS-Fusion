@@ -1,0 +1,21 @@
+% transcribed from paper/draft_OVO.pdf (Table per-drive; no .tex in paper/tables), gs txtwrite
+\multirow{6}{*}{10~s} & EKF + SPP/Doppler & 27.6 (5) & 19.2 (5) & 17.0 (7) & 15.0 (10) & 17.4 (22) \\
+ & EKF + SPP/Doppler + raw OpenVO & 10.8 & 63.3 & 5.0 & 6.1 & 8.0 \\
+ & EKF + SPP/Doppler + OpenVO + turn gain & 9.8 & 81.5 & 4.1 & 6.3 & 7.1 \\
+ & Window $-$ VO & 20.5 & 19.2 & 28.0 & 15.2 & 18.5 \\
+ & EKF-same-models & 10.0 & 12.5 & 6.4 & 8.1 & 8.2 \\
+ & \textbf{Proposed} & 12.7 & 13.0 & 6.7 & 7.6 & 8.5 \\
+\midrule
+\multirow{6}{*}{30~s} & EKF + SPP/Doppler & 186 (5) & 192 (5) & 168 (8) & 127 (12) & 135 (25) \\
+ & EKF + SPP/Doppler + raw OpenVO & 50.0 & 187 & 48.1 & 40.6 & 48.1 \\
+ & EKF + SPP/Doppler + OpenVO + turn gain & 49.2 & 188 & 49.5 & 40.4 & 50.0 \\
+ & Window $-$ VO & 138 & 192 & 162 & 106 & 131 \\
+ & EKF-same-models & 31.7 & 58.3 & 66.5 & 48.4 & 50.8 \\
+ & \textbf{Proposed} & 31.7 & 46.8 & 38.7 & 30.3 & 32.6 \\
+\midrule
+\multirow{6}{*}{60~s} & EKF + SPP/Doppler & 446 (6) & 516 (5) & 465 (10) & 329 (12) & 411 (27) \\
+ & EKF + SPP/Doppler + raw OpenVO & 108 & 491 & 242 & 200 & 231 \\
+ & EKF + SPP/Doppler + OpenVO + turn gain & 92.3 & 464 & 206 & 192 & 206 \\
+ & Window $-$ VO & 400 & 517 & 453 & 306 & 379 \\
+ & EKF-same-models & 122 & 133 & 182 & 159 & 136 \\
+ & \textbf{Proposed} & 106 & 115 & 61.6 & 123 & 89.5 \\

@@ -1,0 +1,9 @@
+Method (median / p95, m) & 10~s ($n$ = 27) & 30~s ($n$ = 30) & 60~s ($n$ = 33) \\
+\midrule
+\textbf{Proposed} & 8.8 / 23.8 & 31.3 / 196 & 90.4 / 268 \\
+\midrule
+Proposed $-$ turn gain & 9.1 / 32.4 & 56.2 / 175 & 159 / 432 \\
+Proposed $-$ heading hold & 9.5 / 25.4 & 33.9 / 195 & 102 / 312 \\
+Proposed $-$ all holds (scale, bias, heading) & 19.7 / 67.7 & 87.7 / 208 & 269 / 475 \\
+Proposed, raw OpenVO (no corrections) & 19.9 / 69.5 & 99.7 / 198 & 292 / 503 \\
+Proposed $-$ carry-over prior & 8.8 / 23.7 & 30.0 / 195 & 88.8 / 268 \\

@@ -1,0 +1,14 @@
+03092026_g2 S60_g0 M_no_holds
+03092026_g2 S60_g0 M_rawvo
+03092026_g2 T60_g0 M_no_holds
+03092026_g2 T60_g0 M_rawvo
+03092026_g2 T60_g1 M_no_holds
+03092026_g2 T60_g1 M_rawvo
+03092026_g2 T60_g2 M_rawvo
+10092026_g1 T30_g0 M_no_holds
+10092026_g1 T60_g0 M_no_holds
+10092026_g1 T60_g0 M_rawvo
+10092026_g1 T60_g1 M_rawvo
+16102026 S60_g0 M_no_holds
+16102026 S60_g0 M_rawvo
+16102026 T60_g1 M_no_holds

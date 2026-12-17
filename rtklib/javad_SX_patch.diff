@@ -1,0 +1,99 @@
+--- javad.c.orig	2026-12-16 14:04:00
++++ javad.c	2026-12-16 14:25:50
+@@ -373,6 +373,43 @@
+     if (raw->outtype) {
+         msg=raw->msgtype+strlen(raw->msgtype);
+         sprintf(msg," nsat=%2d",raw->obuf.n);
++    }
++    return 0;
++}
++/* decode [SX] extended satellite indices (OpenVO rerun patch 2026-12-16) -------
++*  pairs {u1 navsys, u1 svn} + u1 cs; navsys 1:GPS 2:GLO 3:SBAS 4:GAL 5:QZSS
++*  6:BDS 7:IRNSS (others ignored). JAVAD TRE_3S fw 4.5 logs [SX] instead of [SI].
++*  GLONASS: svn is the slot; the FCN comes from the decoded ephemeris (sat
++*  dropped until it is known); svn > 32 (slot unknown) is ignored. ----------*/
++static int decode_SX(raw_t *raw)
++{
++    int i,sys,svn,sat;
++    uint8_t *p=raw->buff+5;
++    
++    if (!checksum(raw->buff,raw->len)) {
++        trace(2,"javad SX checksum error: len=%d\n",raw->len);
++        return -1;
++    }
++    raw->obuf.n=(raw->len-6)/2;
++    
++    for (i=0;i<raw->obuf.n&&i<MAXOBS;i++) {
++        sys=U1(p); svn=U1(p+1); p+=2;
++        sat=0;
++        switch (sys) {
++            case 1: sat=satno(SYS_GPS,svn); break;
++            case 2: if (svn>=1&&svn<=32&&raw->nav.geph[svn-1].toe.time) {
++                        sat=satno(SYS_GLO,svn);
++                        raw->freqn[i]=raw->nav.geph[svn-1].frq;
++                    }
++                    break;
++            case 3: sat=satno(SYS_SBS,svn); break;
++            case 4: sat=satno(SYS_GAL,svn); break;
++            case 5: sat=satno(SYS_QZS,svn); break;
++            case 6: sat=satno(SYS_CMP,svn); break;
++            case 7: sat=satno(SYS_IRN,svn); break;
++        }
++        raw->obuf.data[i].time=raw->time;
++        raw->obuf.data[i].sat=sat;
+     }
+     return 0;
+ }
+@@ -595,6 +632,8 @@
+         trace(2,"javad GE length error: len=%d\n",raw->len);
+         return -1;
+     }
++    /* rerun patch: extended [GE] (len 168, CNAV cNavType>0) is not LNAV; skip */
++    if (raw->len>128) return 0;
+     return decode_eph(raw,SYS_GPS);
+ }
+ /* decode [NE] GLONASS ephemeris ---------------------------------------------*/
+@@ -1236,7 +1275,7 @@
+     double prm;
+     int i,idx,code,pr,sat,sys;
+     
+-    if (!is_meas(sig)||raw->tod<0||raw->obuf.n==0) return 0;
++    if ((!is_meas(sig)&&sig!='x')||raw->tod<0||raw->obuf.n==0) return 0;
+     
+     if (!checksum(raw->buff,raw->len)) {
+         trace(2,"javad r%c checksum error: len=%d\n",sig,raw->len);
+@@ -1263,7 +1302,7 @@
+         else if (sys==SYS_IRN) prm=(pr*2E-11+0.105)*CLIGHT; /* [6] */
+         else                   prm=(pr*1E-11+0.075)*CLIGHT;
+         
+-        if (sig=='c') raw->prCA[sat-1]=prm;
++        if (sig=='c'||sig=='x') raw->prCA[sat-1]=prm; /* 'x': master signal, reference of [*r]/[*p] (rerun patch) */
+         
+         if ((idx=sig2idx(sys,sig,&code))<0) continue;
+         
+@@ -1489,7 +1528,7 @@
+     double dop;
+     int i,idx,code,dp,sat,sys;
+     
+-    if (!is_meas(sig)||raw->tod<0||raw->obuf.n==0) return 0;
++    if ((!is_meas(sig)&&sig!='X')||raw->tod<0||raw->obuf.n==0) return 0;
+     
+     if (!checksum(raw->buff,raw->len)) {
+         trace(2,"javad D%c checksum error: len=%d\n",sig,raw->len);
+@@ -1507,7 +1546,7 @@
+         
+         dop=-dp*1E-4;
+         
+-        if (sig=='C') raw->dpCA[sat-1]=dop;
++        if (sig=='C'||sig=='X') raw->dpCA[sat-1]=dop; /* 'X': master signal, reference of [*d] (rerun patch) */
+         
+         if ((idx=sig2idx(sys,sig,&code))<0) continue;
+         
+@@ -1711,6 +1750,7 @@
+     }
+     if (!strncmp(p,"RD",2)) return decode_RD(raw); /* receiver date */
+     if (!strncmp(p,"SI",2)) return decode_SI(raw); /* satellite indices */
++    if (!strncmp(p,"SX",2)) return decode_SX(raw); /* extended satellite indices */
+     if (!strncmp(p,"NN",2)) return decode_NN(raw); /* GLONASS slot numbers */
+     if (!strncmp(p,"GA",2)) return decode_GA(raw); /* GPS almanac */
+     if (!strncmp(p,"NA",2)) return decode_NA(raw); /* GLONASS almanac */

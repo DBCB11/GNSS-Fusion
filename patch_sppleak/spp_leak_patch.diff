@@ -1,0 +1,21 @@
+--- ../../../../scripts/spp_vo_window.py	2026-12-14 12:26:32
++++ spp_vo_window_noleak.py	2026-12-17 16:03:06
+@@ -864,11 +864,17 @@
+     else:                                                   # window = all epochs within --window seconds
+         win_end = np.searchsorted(t, t + args.window)       # window N = epochs N .. win_end[N]-1
+     n_restart = 0
++
++    # SPP-leak patch: rx_enu / clk_i come from SPP solved on ALL epochs, before outages are applied. Inside a
++    # simulated outage, hold the last pre-outage epoch instead (as vel_init / drift_init already do).
++    _src = np.maximum.accumulate(np.where(~P.off, np.arange(n), -1))
++    _src[_src < 0] = 0
+ 
+     def fresh(g):
+         """Initial state of epoch g from per-epoch SPP and Doppler (no memory)."""
+         h = D["h_prior"][g] if np.isfinite(D["h_prior"][g]) else np.arctan2(vel_init[g, 0], vel_init[g, 1])
+-        return [*rx_enu[g], clk_i[keep[g]], h, *vel_init[g], drift_init[g]]
++        q = _src[g]
++        return [*rx_enu[q], clk_i[keep[q]], h, *vel_init[g], drift_init[g]]
+ 
+     est = np.full((n, NS), np.nan)                          # latest estimate (warm start)
+     td_L, td_on = {}, "t" in args.sat_select and args.causal

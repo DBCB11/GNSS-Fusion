@@ -1,0 +1,8 @@
+Method (median / p95, m) & 10~s ($n$ = 27) & 30~s ($n$ = 30) & 60~s ($n$ = 33) \\
+\midrule
+EKF + SPP/Doppler & 19.1 / 46.6 & 137 / 333 & 414 / 854 \\
+EKF + SPP/Doppler + raw OpenVO & 8.4 / 112 & 49.4 / 311 & 230 / 585 \\
+EKF + SPP/Doppler + OpenVO + turn gain & 7.4 / 113 & 50.7 / 252 & 185 / 621 \\
+Window $-$ VO & 19.2 / 43.4 & 132 / 322 & 377 / 899 \\
+EKF-same-models & 8.4 / 23.0 & 48.4 / 186 & 136 / 371 \\
+\textbf{Proposed} & 8.8 / 23.8 & 31.3 / 196 & 90.4 / 268 \\

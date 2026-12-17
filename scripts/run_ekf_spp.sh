@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Conventional baseline (scripts/ekf_spp.py: loosely coupled EKF on ordinary per-epoch SPP + Doppler velocity,
+# optionally + raw OpenVO; none of the proposed screening or OpenVO fixes) on
+#   - the main evaluation configurations   -> results_test/EKF_SPP/<DRIVE>/<config>/
+#   - the protocol-v2 stress tests (same events as results_test/STRESS/<DRIVE>/events.json)
+#                                          -> results_test/STRESS_EKFSPP/<DRIVE>/<experiment>/<config>/
+#   bash scripts/run_ekf.sh <DRIVE> [<DRIVE> ...]
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+PY="${PY:-$ROOT/.amp/in/envs/gnss/bin/python}"
+JOBS="${JOBS:-6}"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+COMMON=(--systems G --window 1.0 --window-epochs 25 --causal --causal-history 0 --no-long-prior)
+declare -A CFG=( [E_spp]="--mode spp" [E_spp_vo]="--mode spp_vo" )
+
+run_one() {   # drive out cfg extra-args...
+    local drive="$1" out="$2" cfg="$3"; shift 3
+    (
+        DRIVE="$drive"; source scripts/drives.sh
+        mkdir -p "$out/cache"
+        cp -p results_test/EVAL/"$drive"/cache/*_raw_v*.npz "$out/cache/" 2>/dev/null || true
+        # shellcheck disable=SC2086
+        "$PY" scripts/ekf_spp.py --ubx "$UBX" --poses "$POSES" "${DRIVE_ARGS[@]}" "${COMMON[@]}" ${CFG[$cfg]} "$@" \
+            --out "$out" > "$out/run.log" 2>&1 && echo "done $out" || echo "FAILED $out"
+    )
+}
+running=0
+launch() { run_one "$@" & if ((++running >= JOBS)); then wait -n || true; running=$((running - 1)); fi; }
+
+for drive in "$@"; do
+    for cfg in E_spp E_spp_vo; do
+        launch "$drive" "results_test/EKF_SPP/$drive/$cfg" "$cfg"
+    done
+    EV="results_test/STRESS/$drive/events.json"
+    SO="results_test/STRESS_EKFSPP/$drive"
+    mkdir -p "$SO" && cp "$EV" "$SO/"
+    evs() { "$PY" -c "import json; print(','.join(f'{a}-{b}' for a, b in json.load(open('$EV'))['events']['$1']))"; }
+    E10=$(evs 10); E30=$(evs 30); E60=$(evs 60)
+    for cfg in E_spp E_spp_vo; do
+        [ -n "$E10" ] && launch "$drive" "$SO/O10/$cfg" "$cfg" --outage-gps "$E10"
+        [ -n "$E30" ] && launch "$drive" "$SO/O30/$cfg" "$cfg" --outage-gps "$E30"
+        [ -n "$E60" ] && launch "$drive" "$SO/O60/$cfg" "$cfg" --outage-gps "$E60"
+        if [ -n "$E30" ]; then
+            for k in 1 2 3; do launch "$drive" "$SO/K${k}_L30/$cfg" "$cfg" --limit-gps "$E30" --limit-sats "$k"; done
+        fi
+    done
+done
+wait
